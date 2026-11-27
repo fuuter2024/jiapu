@@ -1,0 +1,100 @@
+:root {
+  --ink: #222;
+  --line: #555;
+  --muted: #777;
+  --paper: #fbfaf7;
+  --accent: #8b2f2f;
+  --sel: #f3e3c3;
+  font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; height: 100%; }
+button, input, select { font: inherit; }
+button {
+  border: 1px solid #bbb; background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; color: var(--ink);
+}
+button:hover { border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: #b00020; border-color: #e3b5bd; }
+input, select { border: 1px solid #bbb; border-radius: 6px; padding: 6px 8px; background: #fff; }
+
+/* 口令页 */
+.gate { height: 100%; display: grid; place-items: center; padding: 24px; }
+.gate form { width: min(360px, 100%); text-align: center; }
+.gate h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: 4px; }
+.gate p { color: var(--muted); margin: 0 0 24px; }
+.gate input { width: 100%; font-size: 20px; text-align: center; letter-spacing: 4px; padding: 10px; }
+.gate button { width: 100%; margin-top: 12px; padding: 10px; }
+.gate .err { color: #b00020; min-height: 1.5em; margin-top: 8px; }
+
+/* 主界面 */
+.main { height: 100%; display: flex; flex-direction: column; }
+header {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px;
+  border-bottom: 1px solid #ddd; background: #fff;
+}
+header h1 { font-size: 17px; margin: 0 8px 0 0; white-space: nowrap; }
+header .grow { flex: 1; }
+header .search { position: relative; }
+header .search input { width: 140px; }
+.results {
+  position: absolute; top: 100%; left: 0; z-index: 20; background: #fff; border: 1px solid #ccc;
+  border-radius: 6px; min-width: 220px; max-height: 300px; overflow: auto; box-shadow: 0 6px 20px #0002;
+}
+.results div { padding: 6px 10px; cursor: pointer; }
+.results div:hover { background: var(--sel); }
+.results .none { color: var(--muted); cursor: default; }
+.dirty { color: var(--accent); font-size: 14px; }
+
+.stage { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: grab; }
+.stage.dragging { cursor: grabbing; }
+.stage svg { width: 100%; height: 100%; display: block; }
+.legend { position: absolute; right: 14px; top: 10px; font-size: 14px; color: var(--muted); }
+.zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+.zoom button { width: 40px; height: 40px; padding: 0; font-size: 18px; }
+
+svg .box rect { fill: #fff; stroke: var(--line); stroke-width: 1; }
+svg .box.sel rect { fill: var(--sel); stroke: var(--accent); stroke-width: 2; }
+svg .box.hit rect { stroke: var(--accent); stroke-width: 2; }
+svg .box { cursor: pointer; }
+svg .box text { font-size: 18px; fill: var(--ink); }
+svg .gens-bg { fill: var(--paper); opacity: 0.88; }
+svg .gens text { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+svg .edge { stroke: var(--line); stroke-width: 1; fill: none; }
+
+/* 人物面板 */
+.panel {
+  position: absolute; right: 12px; top: 40px; width: 280px; background: #fff; border: 1px solid #ccc;
+  border-radius: 10px; box-shadow: 0 8px 28px #0003; padding: 14px; z-index: 10;
+}
+.panel h2 { margin: 0 0 4px; font-size: 20px; }
+.panel .meta { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.panel label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+.panel .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.panel .row > * { flex: 1; }
+.panel input, .panel select { width: 100%; }
+.panel .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.panel .close { position: absolute; right: 8px; top: 8px; border: none; font-size: 20px; padding: 2px 8px; }
+.panel .add { border-top: 1px solid #eee; margin-top: 12px; padding-top: 4px; }
+.panel .msg { font-size: 13px; color: #b00020; min-height: 1.2em; margin-top: 6px; }
+
+dialog { border: 1px solid #ccc; border-radius: 10px; max-width: min(460px, 92vw); }
+dialog h2 { margin-top: 0; font-size: 18px; }
+dialog ol { padding-left: 20px; line-height: 1.7; }
+dialog input { width: 100%; }
+dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff;
+  padding: 10px 16px; border-radius: 8px; z-index: 50; max-width: 90vw;
+}
+
+@media (max-width: 640px) {
+  header h1 { font-size: 15px; width: 100%; }
+  header .search input { width: 110px; }
+  .panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 70%; overflow: auto; }
+  .legend { top: 6px; }
+}
