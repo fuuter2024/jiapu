@@ -4,6 +4,7 @@ import { clearToken, getToken, save, SaveError, setToken } from './github';
 import { BOX_W, CHAR_H, ROW_H, TOP, layout } from './layout';
 import * as M from './model';
 import { REPO } from './config';
+import { exportSvg, fileName, pickScale } from './export';
 
 const app = document.getElementById('app')!;
 const PASS_KEY = 'jiapu.passcode';
@@ -128,9 +129,12 @@ function renderMain(): void {
   const editBtn = h('button', {}, canEdit() ? '编辑授权' : '我要编辑');
   editBtn.onclick = tokenDialog;
 
+  const exportBtn = h('button', {}, '导出');
+  exportBtn.onclick = () => exportDialog(viewSel.selectedOptions[0]?.textContent ?? '全部');
+
   const header = h('header', {}, h('h1', {}, family.title), viewSel, h('div', { class: 'search' }, q, results), h('div', { class: 'grow' }));
   if (canEdit()) header.append(dirtyEl, saveBtn);
-  header.append(editBtn);
+  header.append(exportBtn, editBtn);
 
   svg = s('svg') as SVGSVGElement;
   world = s('g') as SVGGElement;
@@ -449,6 +453,79 @@ async function doSave(): Promise<void> {
     saveBtn.textContent = '保存';
     updateDirty();
   }
+}
+
+/* ---------- 导出 JPG / PDF ---------- */
+
+const isMobileSafari = (): boolean => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const DPI = 300;
+const mm = (px: number) => (px / DPI) * 25.4;
+
+function download(blob: Blob, name: string): void {
+  const a = h('a', { href: URL.createObjectURL(blob), download: name }) as HTMLAnchorElement;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
+/** 按清晰度放大后的世系图画到画布上（矢量重新绘制，不是把小图拉大） */
+async function renderCanvas(): Promise<HTMLCanvasElement> {
+  const base = exportSvg(family, focusId);
+  const scale = pickScale(base.width, base.height, isMobileSafari());
+  const { svg } = exportSvg(family, focusId, scale);
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = Math.round(base.width * scale);
+  c.height = Math.round(base.height * scale);
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+async function doExport(kind: 'jpg' | 'pdf', label: string): Promise<string> {
+  const c = await renderCanvas();
+  if (kind === 'jpg') {
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    if (!blob) throw new Error('图片太大，这台设备生成不了，请换电脑导出');
+    download(blob, fileName(label, 'jpg'));
+    return `已导出 JPG：${c.width}×${c.height} 像素`;
+  }
+  const { jsPDF } = await import('jspdf');
+  const w = mm(c.width), hh = mm(c.height);
+  const doc = new jsPDF({ orientation: w >= hh ? 'landscape' : 'portrait', unit: 'mm', format: [w, hh], compress: true });
+  doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, hh, undefined, 'FAST');
+  download(doc.output('blob'), fileName(label, 'pdf'));
+  return `已导出 PDF：${Math.round(w)}×${Math.round(hh)} 毫米，${DPI} DPI`;
+}
+
+function exportDialog(label: string): void {
+  const msg = h('p', { class: 'muted' }, '导出你现在看的范围。要导出别的支，先在左上角切换。');
+  const jpg = h('button', { class: 'primary' }, 'JPG 高清图片');
+  const pdf = h('button', { class: 'primary' }, 'PDF 可打印');
+  const cancel = h('button', {}, '关闭');
+  const d = h('dialog', {}, h('h2', {}, `导出：${label}`), msg, h('div', { class: 'row' }, cancel, jpg, pdf));
+  const run = (kind: 'jpg' | 'pdf') => async () => {
+    [jpg, pdf].forEach((b) => b.setAttribute('disabled', ''));
+    msg.textContent = '正在生成，图比较大，请稍等几秒…';
+    try {
+      msg.textContent = await doExport(kind, label);
+    } catch (x) {
+      msg.textContent = `导出失败：${(x as Error).message}`;
+    } finally {
+      [jpg, pdf].forEach((b) => b.removeAttribute('disabled'));
+    }
+  };
+  jpg.onclick = run('jpg');
+  pdf.onclick = run('pdf');
+  cancel.onclick = () => d.close();
+  d.addEventListener('close', () => d.remove());
+  document.body.append(d);
+  d.showModal();
 }
 
 function tokenDialog(): void {
